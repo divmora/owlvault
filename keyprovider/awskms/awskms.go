@@ -7,9 +7,9 @@ import (
 	"time"
 
 	bigcache "github.com/allegro/bigcache/v3"
-	"github.com/aws/aws-sdk-go/aws"
-	"github.com/aws/aws-sdk-go/aws/session"
-	"github.com/aws/aws-sdk-go/service/kms"
+	"github.com/aws/aws-sdk-go-v2/aws"
+	awsconfig "github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/kms"
 )
 
 // AWSKMSKeyProvider implements the KeyProvider interface for retrieving keys from AWS KMS.
@@ -21,7 +21,7 @@ type AWSKMSKeyProvider struct {
 
 	keyId string
 
-	svc *kms.KMS
+	svc *kms.Client
 
 	isEncKeyExists bool
 	encKey         *kms.GenerateDataKeyOutput
@@ -29,14 +29,12 @@ type AWSKMSKeyProvider struct {
 }
 
 func NewAWSKMSKeyProvider(region string, keyId string) (*AWSKMSKeyProvider, error) {
-	// Initialize DynamoDB client
-	sess, err := session.NewSession(&aws.Config{
-		Region: aws.String(region),
-	})
+	// Initialize KMS client
+	awsCfg, err := awsconfig.LoadDefaultConfig(context.Background(), awsconfig.WithRegion(region))
 	if err != nil {
 		return nil, err
 	}
-	svc := kms.New(sess)
+	svc := kms.NewFromConfig(awsCfg)
 
 	cache, err := bigcache.New(context.Background(), bigcache.DefaultConfig(10*time.Minute))
 	if err != nil {
@@ -60,9 +58,9 @@ func (kp *AWSKMSKeyProvider) GenerateKey() ([]byte, []byte, []byte, error) {
 		resp = kp.encKey
 	} else {
 		// Call AWS KMS API to generate a new data key
-		resp, err = kp.svc.GenerateDataKey(&kms.GenerateDataKeyInput{
+		resp, err = kp.svc.GenerateDataKey(context.Background(), &kms.GenerateDataKeyInput{
 			KeyId:         aws.String(kp.keyId),
-			NumberOfBytes: aws.Int64(64),
+			NumberOfBytes: aws.Int32(64),
 		})
 		if err != nil {
 			return nil, nil, nil, err
@@ -91,7 +89,7 @@ func (kp *AWSKMSKeyProvider) RetrieveKey(ctBlob []byte) ([]byte, []byte, error) 
 	}
 
 	// Call AWS KMS API to decrypt the encrypted key
-	resp, err := kp.svc.Decrypt(&kms.DecryptInput{
+	resp, err := kp.svc.Decrypt(context.Background(), &kms.DecryptInput{
 		CiphertextBlob: ctBlob,
 	})
 	if err != nil {

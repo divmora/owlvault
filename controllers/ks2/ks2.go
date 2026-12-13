@@ -7,7 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
-	"github.com/ngoyal16/owlvault/vault"
+	"github.com/divmora/owlvault/vault"
 )
 
 // KS2 returns a `func(*gin.Context)` to satisfy Gin's router methods

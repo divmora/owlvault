@@ -2,7 +2,7 @@ package encrypt
 
 import (
 	"errors"
-	"github.com/ngoyal16/owlvault/config"
+	"github.com/divmora/owlvault/config"
 )
 
 // Encryptor defines the interface for encryption algorithms.

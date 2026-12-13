@@ -2,9 +2,9 @@ package keyprovider
 
 import (
 	"fmt"
-	"github.com/ngoyal16/owlvault/config"
-	"github.com/ngoyal16/owlvault/keyprovider/awskms"
-	"github.com/ngoyal16/owlvault/keyprovider/localfile"
+	"github.com/divmora/owlvault/config"
+	"github.com/divmora/owlvault/keyprovider/awskms"
+	"github.com/divmora/owlvault/keyprovider/localfile"
 )
 
 type KeyProvider interface {

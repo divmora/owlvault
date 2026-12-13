@@ -3,8 +3,8 @@ package main
 import (
 	"log"
 
-	"github.com/ngoyal16/owlvault/config"
-	"github.com/ngoyal16/owlvault/routes"
+	"github.com/divmora/owlvault/config"
+	"github.com/divmora/owlvault/routes"
 )
 
 func main() {

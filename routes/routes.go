@@ -6,13 +6,13 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/ngoyal16/owlvault/config"
-	"github.com/ngoyal16/owlvault/controllers/ks2"
-	"github.com/ngoyal16/owlvault/encrypt"
-	"github.com/ngoyal16/owlvault/keyprovider"
-	"github.com/ngoyal16/owlvault/middleware"
-	"github.com/ngoyal16/owlvault/storage"
-	"github.com/ngoyal16/owlvault/vault"
+	"github.com/divmora/owlvault/config"
+	"github.com/divmora/owlvault/controllers/ks2"
+	"github.com/divmora/owlvault/encrypt"
+	"github.com/divmora/owlvault/keyprovider"
+	"github.com/divmora/owlvault/middleware"
+	"github.com/divmora/owlvault/storage"
+	"github.com/divmora/owlvault/vault"
 )
 
 func GinEngine(cfg *config.Config) *gin.Engine {
