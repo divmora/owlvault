@@ -1,17 +1,19 @@
-# Build build-owlvault
-FROM golang:1.22-alpine as build-owlvault
+# Build the Lambda binary
+FROM golang:1.27-alpine AS build-owlvault
 
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
 COPY . .
-RUN go mod download && \
-    CGO_ENABLED=0 GOOS=linux go build -o /go/bin/build-owlvault aws_lambda.go
+RUN CGO_ENABLED=0 GOOS=linux go build -o /go/bin/owlvault ./cmd/lambda
 
-# Build base image
-FROM alpine:3.19.1
+# Runtime image
+FROM alpine:3.25
 
-ENV OWLVAULT_CONFIG_PATH=/config/owlhub-config.yaml
+ENV OWLVAULT_CONFIG_PATH=/config/owlvault-config.yaml
 
 RUN mkdir /config
-COPY --from=build-owlvault /go/bin/build-owlvault /bin/owlvault
-COPY config.yaml /config/owlhub-config.yaml
+COPY --from=build-owlvault /go/bin/owlvault /bin/owlvault
+COPY config.yaml /config/owlvault-config.yaml
 
 ENTRYPOINT ["/bin/owlvault"]

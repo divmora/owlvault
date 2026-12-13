@@ -8,8 +8,8 @@ import (
 	"github.com/aws/aws-lambda-go/lambda"
 	ginadapter "github.com/awslabs/aws-lambda-go-api-proxy/gin"
 
-	"github.com/ngoyal16/owlvault/config"
-	"github.com/ngoyal16/owlvault/routes"
+	"github.com/divmora/owlvault/config"
+	"github.com/divmora/owlvault/routes"
 )
 
 var ginLambda *ginadapter.GinLambda

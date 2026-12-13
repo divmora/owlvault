@@ -4,7 +4,7 @@ We are excited to announce the initial release of OwlVault, your trusted key vau
 
 ## Key Features
 
-1. **Flexible Storage Options:** OwlVault supports multiple storage backends, including MySQL, DynamoDB, and more. Choose the storage solution that best fits your needs and seamlessly integrate OwlVault into your existing infrastructure.
+1. **Flexible Storage Options:** OwlVault supports multiple storage backends, MySQL and DynamoDB. Choose the storage solution that best fits your needs and seamlessly integrate OwlVault into your existing infrastructure.
 
 2. **Robust Encryption:** Protect your data with strong encryption using customizable encryption algorithms. OwlVault provides support for various encryption methods, allowing you to tailor the encryption to your specific security requirements.
 
@@ -18,23 +18,31 @@ We are excited to announce the initial release of OwlVault, your trusted key vau
 
 To start using OwlVault, follow these simple steps:
 
-1. **Download the OwlVault binary:** Visit our GitHub repository and download the latest release of OwlVault for your platform.
+1. **Download the OwlVault binary:** Visit the [GitHub repository](https://github.com/divmora/owlvault) and download the latest release of OwlVault for your platform.
 
 2. **Configure OwlVault:** Modify the configuration file (`config.yaml`) to specify your desired storage backend, encryption settings, and key provider preferences.
 
 3. **Run OwlVault:** Launch the OwlVault service using the provided binary and start storing and retrieving your encryption keys securely.
 
 ```shell
-export OWLVAULT_CONFIG_PATH=/home/nitin/owlvault-go/config.yaml
+export OWLVAULT_CONFIG_PATH=/path/to/config.yaml
 ```
 
 ```shell
-sudo go build -o /usr/local/bin/owlvault main.go
+go install github.com/divmora/owlvault/cmd/owlvault@latest
+# or, from a clone of this repository:
+go build -o owlvault ./cmd/owlvault
 ```
+
+To build the AWS Lambda handler instead, use `./cmd/lambda`. Docker images can be built with `Dockerfile` (HTTP server) and `Dockerfile-lambda` (Lambda).
 
 ## Feedback and Support
 
 We value your feedback and are committed to continuously improving OwlVault to meet your needs. If you encounter any issues or have suggestions for enhancements, please don't hesitate to reach out to us through our GitHub repository or contact our support team.
+
+## License
+
+OwlVault is licensed under the [Apache License 2.0](LICENSE).
 
 Thank you for choosing OwlVault. We look forward to helping you safeguard your data and enhance your security posture.
 

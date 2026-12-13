@@ -3,9 +3,9 @@ package storage
 import (
 	"fmt"
 
-	"github.com/ngoyal16/owlvault/config"
-	"github.com/ngoyal16/owlvault/storage/ddb"
-	"github.com/ngoyal16/owlvault/storage/mysql"
+	"github.com/divmora/owlvault/config"
+	"github.com/divmora/owlvault/storage/ddb"
+	"github.com/divmora/owlvault/storage/mysql"
 )
 
 // Storage defines the interface for interacting with the storage backend.

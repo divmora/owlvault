@@ -1,19 +1,21 @@
 package ddb
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strconv"
 
-	"github.com/aws/aws-sdk-go/aws"
-	"github.com/aws/aws-sdk-go/aws/session"
-	"github.com/aws/aws-sdk-go/service/dynamodb"
-	"github.com/aws/aws-sdk-go/service/dynamodb/dynamodbattribute"
+	"github.com/aws/aws-sdk-go-v2/aws"
+	awsconfig "github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue"
+	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
+	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
 )
 
 // DynamoDBStorage implements the Storage interface for DynamoDB.
 type DynamoDBStorage struct {
-	svc *dynamodb.DynamoDB
+	svc *dynamodb.Client
 
 	tablePrefix string
 }
@@ -21,13 +23,11 @@ type DynamoDBStorage struct {
 // NewDynamoDBStorage creates a new instance of DynamoDBStorage.
 func NewDynamoDBStorage(region string, tablePrefix string) (*DynamoDBStorage, error) {
 	// Initialize DynamoDB client
-	sess, err := session.NewSession(&aws.Config{
-		Region: aws.String(region),
-	})
+	awsCfg, err := awsconfig.LoadDefaultConfig(context.Background(), awsconfig.WithRegion(region))
 	if err != nil {
 		return nil, err
 	}
-	svc := dynamodb.New(sess)
+	svc := dynamodb.NewFromConfig(awsCfg)
 
 	return &DynamoDBStorage{
 		svc:         svc,
@@ -40,7 +40,7 @@ func (d *DynamoDBStorage) Store(keyPath string, contents string, hmac string, kp
 	kvStoreTableName := d.tablePrefix + "kv_store" // Change to your DynamoDB table name
 
 	// Marshal key-value pair to DynamoDB attribute values
-	av, err := dynamodbattribute.MarshalMap(map[string]interface{}{
+	av, err := attributevalue.MarshalMap(map[string]interface{}{
 		"key_path": keyPath,
 		"version":  fmt.Sprintf("%019d", version),
 		"contents": contents,
@@ -58,7 +58,7 @@ func (d *DynamoDBStorage) Store(keyPath string, contents string, hmac string, kp
 	}
 
 	// Execute PutItem operation
-	_, err = d.svc.PutItem(input)
+	_, err = d.svc.PutItem(context.Background(), input)
 	if err != nil {
 		return fmt.Errorf("failed to store item: %v", err)
 	}
@@ -72,29 +72,25 @@ func (d *DynamoDBStorage) Retrieve(keyPath string, version int) (string, string,
 	// Create input for GetItem operation
 	input := &dynamodb.GetItemInput{
 		TableName: aws.String(kvStoreTableName), // Change to your DynamoDB table name
-		Key: map[string]*dynamodb.AttributeValue{
-			"key_path": {
-				S: aws.String(keyPath),
-			},
-			"version": {
-				S: aws.String(fmt.Sprintf("%019d", version)),
-			},
+		Key: map[string]types.AttributeValue{
+			"key_path": &types.AttributeValueMemberS{Value: keyPath},
+			"version":  &types.AttributeValueMemberS{Value: fmt.Sprintf("%019d", version)},
 		},
 	}
 
 	// Execute GetItem operation
-	result, err := d.svc.GetItem(input)
+	result, err := d.svc.GetItem(context.Background(), input)
 	if err != nil {
 		return "", "", "", fmt.Errorf("failed to retrieve item: %v", err)
 	}
 
 	// Unmarshal retrieved item
 	item := struct {
-		Contents string `json:"contents"`
-		HMAC     string `json:"hmac"`
-		KPID     string `json:"kp_id"`
+		Contents string `dynamodbav:"contents"`
+		HMAC     string `dynamodbav:"hmac"`
+		KPID     string `dynamodbav:"kp_id"`
 	}{}
-	if err := dynamodbattribute.UnmarshalMap(result.Item, &item); err != nil {
+	if err := attributevalue.UnmarshalMap(result.Item, &item); err != nil {
 		return "", "", "", fmt.Errorf("failed to unmarshal item: %v", err)
 	}
 
@@ -109,20 +105,18 @@ func (d *DynamoDBStorage) LatestVersion(key string) (int, error) {
 	input := &dynamodb.QueryInput{
 		TableName:              aws.String(kvStoreTableName), // Change to your DynamoDB table name
 		KeyConditionExpression: aws.String("#key_path = :key_path"),
-		ExpressionAttributeNames: map[string]*string{
-			"#key_path": aws.String("key_path"),
+		ExpressionAttributeNames: map[string]string{
+			"#key_path": "key_path",
 		},
-		ExpressionAttributeValues: map[string]*dynamodb.AttributeValue{
-			":key_path": {
-				S: aws.String(key),
-			},
+		ExpressionAttributeValues: map[string]types.AttributeValue{
+			":key_path": &types.AttributeValueMemberS{Value: key},
 		},
 		ScanIndexForward: aws.Bool(false), // Sort results in descending order
-		Limit:            aws.Int64(1),    // Limit to 1 item
+		Limit:            aws.Int32(1),    // Limit to 1 item
 	}
 
 	// Execute query
-	result, err := d.svc.Query(input)
+	result, err := d.svc.Query(context.Background(), input)
 	if err != nil {
 		return 0, fmt.Errorf("failed to query DynamoDB: %v", err)
 	}
@@ -134,7 +128,7 @@ func (d *DynamoDBStorage) LatestVersion(key string) (int, error) {
 
 	// Unmarshal the version attribute of the first item
 	var versionStr string
-	if err := dynamodbattribute.Unmarshal(result.Items[0]["version"], &versionStr); err != nil {
+	if err := attributevalue.Unmarshal(result.Items[0]["version"], &versionStr); err != nil {
 		return 0, fmt.Errorf("failed to unmarshal version attribute: %v", err)
 	}
 
@@ -171,11 +165,11 @@ func (d *DynamoDBStorage) Migrate() error {
 // checkTableExists checks if the table exists in DynamoDB.
 func (d *DynamoDBStorage) checkTableExists(tableName string) (bool, error) {
 	// Describe table to check if it exists
-	_, err := d.svc.DescribeTable(&dynamodb.DescribeTableInput{
+	_, err := d.svc.DescribeTable(context.Background(), &dynamodb.DescribeTableInput{
 		TableName: aws.String(tableName),
 	})
 	if err != nil {
-		var resourceNotFoundException *dynamodb.ResourceNotFoundException
+		var resourceNotFoundException *types.ResourceNotFoundException
 		if errors.As(err, &resourceNotFoundException) {
 			return false, nil // Table does not exist
 		}
@@ -187,27 +181,27 @@ func (d *DynamoDBStorage) checkTableExists(tableName string) (bool, error) {
 func (d *DynamoDBStorage) createKVStoreTable(tableName string) error {
 	// Define table schema
 	input := &dynamodb.CreateTableInput{
-		AttributeDefinitions: []*dynamodb.AttributeDefinition{
+		AttributeDefinitions: []types.AttributeDefinition{
 			{
 				AttributeName: aws.String("key_path"),
-				AttributeType: aws.String("S"),
+				AttributeType: types.ScalarAttributeTypeS,
 			},
 			{
 				AttributeName: aws.String("version"),
-				AttributeType: aws.String("S"),
+				AttributeType: types.ScalarAttributeTypeS,
 			},
 		},
-		KeySchema: []*dynamodb.KeySchemaElement{
+		KeySchema: []types.KeySchemaElement{
 			{
 				AttributeName: aws.String("key_path"),
-				KeyType:       aws.String("HASH"),
+				KeyType:       types.KeyTypeHash,
 			},
 			{
 				AttributeName: aws.String("version"),
-				KeyType:       aws.String("RANGE"),
+				KeyType:       types.KeyTypeRange,
 			},
 		},
-		ProvisionedThroughput: &dynamodb.ProvisionedThroughput{
+		ProvisionedThroughput: &types.ProvisionedThroughput{
 			ReadCapacityUnits:  aws.Int64(5), // Adjust as needed
 			WriteCapacityUnits: aws.Int64(5), // Adjust as needed
 		},
@@ -215,6 +209,6 @@ func (d *DynamoDBStorage) createKVStoreTable(tableName string) error {
 	}
 
 	// Create table
-	_, err := d.svc.CreateTable(input)
+	_, err := d.svc.CreateTable(context.Background(), input)
 	return err
 }

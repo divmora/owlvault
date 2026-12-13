@@ -7,9 +7,9 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/ngoyal16/owlvault/encrypt"
-	"github.com/ngoyal16/owlvault/keyprovider"
-	"github.com/ngoyal16/owlvault/storage"
+	"github.com/divmora/owlvault/encrypt"
+	"github.com/divmora/owlvault/keyprovider"
+	"github.com/divmora/owlvault/storage"
 )
 
 // OwlVault represents the key vault service.

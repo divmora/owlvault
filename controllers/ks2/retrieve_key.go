@@ -7,8 +7,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
-	"github.com/ngoyal16/owlvault/models"
-	"github.com/ngoyal16/owlvault/vault"
+	"github.com/divmora/owlvault/models"
+	"github.com/divmora/owlvault/vault"
 )
 
 type RetrieveKeyRequest struct {
